@@ -1,0 +1,55 @@
+# データソース定義
+# source: sqlite  → data/phr_dummy.db の SQLite テーブルを読む
+# source: bigquery → BigQueryから読む（将来）
+# フィルタ・集計ルールをここに書くことでloader.pyのコードを変えずに対応できる
+
+tables:
+
+  account_master:
+    source: sqlite
+    db_path: data/phr_dummy.db
+    primary_key: account_id
+    description: "ユーザー基本属性。group_dimensionsと結合してセグメント情報を付与する"
+
+  group_dimensions:
+    source: sqlite
+    db_path: data/phr_dummy.db
+    join_key: group_id
+    description: "グループ・地域の階層情報"
+
+  activity_metrics:
+    source: sqlite
+    db_path: data/phr_dummy.db
+    primary_key: account_id
+    date_column: event_timestamp
+    description: "歩数などの時系列数値データ"
+    aggregation:
+      monthly_steps:
+        label: "月間合計歩数"
+        calc: sum
+        column: metric_value
+        group_by: [account_id, year_month]
+        filter:
+          rank_level: 1            # 優先度が最も高いデータのみ使用
+
+  interaction_stream:
+    source: sqlite
+    db_path: data/phr_dummy.db
+    primary_key: account_id
+    date_column: partition_date
+    description: "アプリ内行動ログ。来訪ログからアクティブ日数を集計する"
+    aggregation:
+      active_days:
+        label: "月間アクティブ日数"
+        calc: count_distinct
+        column: partition_date
+        group_by: [account_id, year_month]
+        filter:
+          event_category: "visit"  # ★実値確認後にここを更新するだけでよい
+
+  health_checkup:
+    source: sqlite                 # ★BigQueryに移行したら bigquery に変更
+    db_path: data/phr_dummy.db
+    primary_key: account_id
+    date_column: checkup_date
+    description: "年1回の健診結果。baselineとfollowupの2期分"

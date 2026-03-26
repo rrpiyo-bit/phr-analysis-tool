@@ -1,0 +1,118 @@
+# 分析で使う指標の定義
+# 改善方向（increase/decrease）と基準値をここで管理する
+
+health_metrics:
+  - name: bmi
+    label: BMI
+    unit: "kg/m²"
+    direction: decrease
+    reference_range: [18.5, 24.9]
+    note: "25以上で過体重"
+
+  - name: systolic_bp
+    label: 収縮期血圧
+    unit: mmHg
+    direction: decrease
+    upper_limit: 130
+    note: "130以上で高血圧予備群"
+
+  - name: diastolic_bp
+    label: 拡張期血圧
+    unit: mmHg
+    direction: decrease
+    upper_limit: 85
+
+  - name: blood_glucose
+    label: 空腹時血糖
+    unit: mg/dL
+    direction: decrease
+    upper_limit: 99
+    note: "100〜125は糖尿病予備群"
+
+  - name: hba1c
+    label: HbA1c
+    unit: "%"
+    direction: decrease
+    upper_limit: 5.5
+
+  - name: total_cholesterol
+    label: 総コレステロール
+    unit: mg/dL
+    direction: decrease
+
+  - name: hdl_cholesterol
+    label: HDLコレステロール
+    unit: mg/dL
+    direction: increase
+    lower_limit: 40
+    note: "低すぎると動脈硬化を促進"
+
+  - name: ldl_cholesterol
+    label: LDLコレステロール
+    unit: mg/dL
+    direction: decrease
+    upper_limit: 119
+
+  - name: triglycerides
+    label: 中性脂肪
+    unit: mg/dL
+    direction: decrease
+    upper_limit: 149
+
+  - name: ast
+    label: AST（GOT）
+    unit: U/L
+    direction: decrease
+    upper_limit: 30
+
+  - name: alt
+    label: ALT（GPT）
+    unit: U/L
+    direction: decrease
+    upper_limit: 30
+
+  - name: ggt
+    label: γ-GT
+    unit: U/L
+    direction: decrease
+    upper_limit: 50
+
+  - name: egfr
+    label: eGFR
+    unit: mL/min/1.73m²
+    direction: increase
+    lower_limit: 60
+
+  - name: health_score
+    label: 総合健康スコア
+    unit: "点（0-100）"
+    direction: increase
+    note: "複合指標。主分析対象"
+
+usage_metrics:
+  - name: active_days
+    label: 月間アクティブ日数
+    source_table: interaction_stream
+  - name: monthly_steps
+    label: 月間合計歩数
+    source_table: activity_metrics
+
+derived_metrics:
+  improvement_score:
+    label: 健診改善スコア
+    calc: "followup.health_score - baseline.health_score"
+    note: "正値=改善"
+
+  engagement_level:
+    label: アプリ利用強度
+    segments:
+      low:    "active_days < 5"
+      medium: "5 <= active_days < 15"
+      high:   "active_days >= 15"
+
+analysis_rules:
+  significance_level: 0.05
+  minimum_segment_size: 30
+  causality_warning: >
+    相関分析の結果は因果関係を示すものではありません。
+    アプリ利用が多いユーザーは元々健康意識が高い可能性があります。
